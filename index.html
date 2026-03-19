@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TULU Ops — Area Manager Dashboard</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #root { height: 100%; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState } = React;
+
+
+const C = {
+  bg:"#F4F4F8", surface:"#FFFFFF", border:"#E4E4EE",
+  accent:"#7B2FBE", accentL:"#EDE8FB",
+  red:"#D93025", redBg:"#FEF0EE", redBd:"#FCCBC7",
+  amber:"#E8930A", amberBg:"#FEF8EC",
+  green:"#1E8A4C", greenBg:"#EAF5EF",
+  blue:"#1A6FD4", blueBg:"#EAF2FD",
+  text:"#0F0F12", mid:"#3D3D4A", muted:"#7A7A8C",
+  sidebar:"#5B1E96",
+};
+const OP={
+  MT:{name:"Marcus Torres",   color:"#E07030"},
+  LK:{name:"Lena Kim",        color:"#9333EA"},
+  PS:{name:"Priya Sharma",    color:"#2563EB"},
+  JR:{name:"James Rivera",    color:"#16A34A"},
+  JP:{name:"Jordan Park",     color:"#DB2777"},
+  TW:{name:"Timothy Wilson",  color:"#0D9488"},
+  CS:{name:"C. Szalwinski",   color:"#DC2626"},
+};
+
+// SLA tiers: T1=2x weekly(3.5d), T2=1x weekly(7d), T3=bi-weekly(14d)
+const UNITS=[
+  {id:1,name:"Alton Mill",       loc:"Downtown", opKey:"MT",tier:"T2",lv:"2026-03-17",tasks:0, sf:"full",  fr:"full", oos:0, scooters:4,comp:[1,1,1,1],
+   photo:{time:"11:18",ok:true,note:"All items functional. Restocked chips & drinks.",items:[{ico:"🛴",ok:true,l:"Rent section"},{ico:"🏪",ok:true,l:"Shop"},{ico:"🧊",ok:true,l:"Frozen"}]},
+   visits:[{d:"Mar 17",op:"MT",rentTasks:8,shopTasks:5,dur:72,openTasks:0},{d:"Mar 10",op:"MT",rentTasks:8,shopTasks:5,dur:68,openTasks:1},{d:"Mar 3",op:"MT",rentTasks:8,shopTasks:4,dur:74,openTasks:2},{d:"Feb 25",op:"MT",rentTasks:7,shopTasks:5,dur:65,openTasks:0}]},
+  {id:2,name:"Riverside Plaza",  loc:"Eastside", opKey:"LK",tier:"T2",lv:"2026-03-16",tasks:2, sf:"low",   fr:"full", oos:0, scooters:6,comp:[1,1,0,1],
+   photo:{time:"09:44",ok:false,note:"Low stock on snacks. Stolen scooter flagged.",items:[{ico:"🛴",ok:false,l:"Stolen scooter"},{ico:"🏪",ok:false,l:"Low stock"},{ico:"🧊",ok:true,l:"Frozen"}]},
+   visits:[{d:"Mar 16",op:"LK",rentTasks:8,shopTasks:3,dur:55,openTasks:2},{d:"Mar 9",op:"LK",rentTasks:8,shopTasks:5,dur:60,openTasks:0},{d:"Mar 2",op:"LK",rentTasks:7,shopTasks:5,dur:58,openTasks:1},{d:"Feb 24",op:"LK",rentTasks:8,shopTasks:4,dur:62,openTasks:0}]},
+  {id:3,name:"Westfield Unit",   loc:"West",     opKey:"PS",tier:"T3",lv:"2026-03-10",tasks:1, sf:"oos",   fr:"low",  oos:2, scooters:5,comp:[1,0,1,0],
+   photo:{time:"10:05",ok:false,note:"2 OOS rent items. E-bike and charger removed.",items:[{ico:"🚲",ok:false,l:"E-bike OOS"},{ico:"🔌",ok:false,l:"Charger OOS"},{ico:"🧊",ok:false,l:"Ice cream low"}]},
+   visits:[{d:"Mar 10",op:"PS",rentTasks:6,shopTasks:4,dur:80,openTasks:3},{d:"Feb 24",op:"PS",rentTasks:8,shopTasks:5,dur:78,openTasks:1},{d:"Feb 10",op:"PS",rentTasks:7,shopTasks:3,dur:82,openTasks:2},{d:"Jan 27",op:"PS",rentTasks:8,shopTasks:5,dur:75,openTasks:0}]},
+  {id:4,name:"Midtown Square",   loc:"Central",  opKey:"JR",tier:"T2",lv:"2026-02-18",tasks:1, sf:"low",   fr:"full", oos:0, scooters:4,comp:[0,0,0,1],
+   photo:{time:"14:30",ok:false,note:"Visit was 28 days ago. Low stock noted.",items:[{ico:"🛴",ok:true,l:"Rent section"},{ico:"🏪",ok:false,l:"Low stock"},{ico:"🧊",ok:true,l:"Frozen"}]},
+   visits:[{d:"Feb 18",op:"JR",rentTasks:8,shopTasks:3,dur:90,openTasks:4},{d:"Feb 11",op:"JR",rentTasks:8,shopTasks:4,dur:85,openTasks:2},{d:"Feb 4",op:"JR",rentTasks:7,shopTasks:5,dur:88,openTasks:1},{d:"Jan 28",op:"JR",rentTasks:8,shopTasks:5,dur:80,openTasks:0}]},
+  {id:5,name:"Harbor View",      loc:"North",    opKey:"JP",tier:"T2",lv:"2026-02-14",tasks:3, sf:"full",  fr:"full", oos:1, scooters:3,comp:[0,0,0,0],
+   photo:{time:"15:12",ok:false,note:"3 open tasks. OOS charger, door lock fault.",items:[{ico:"🔑",ok:false,l:"Lock issue"},{ico:"🏪",ok:true,l:"Shop stocked"},{ico:"🧊",ok:true,l:"Frozen"}]},
+   visits:[{d:"Feb 14",op:"JP",rentTasks:5,shopTasks:5,dur:95,openTasks:5},{d:"Feb 7",op:"JP",rentTasks:8,shopTasks:5,dur:70,openTasks:2},{d:"Jan 31",op:"JP",rentTasks:8,shopTasks:4,dur:72,openTasks:1},{d:"Jan 24",op:"JP",rentTasks:8,shopTasks:5,dur:68,openTasks:0}]},
+  {id:6,name:"Eastside Hub",     loc:"East",     opKey:"MT",tier:"T1",lv:"2026-03-17",tasks:0, sf:"full",  fr:"full", oos:0, scooters:8,comp:[1,1,1,1],
+   photo:{time:"11:52",ok:true,note:"All items functional. Clean unit.",items:[{ico:"🛴",ok:true,l:"Rent items"},{ico:"🏪",ok:true,l:"Fully stocked"},{ico:"🧊",ok:true,l:"Frozen"}]},
+   visits:[{d:"Mar 17",op:"MT",rentTasks:10,shopTasks:6,dur:85,openTasks:0},{d:"Mar 14",op:"MT",rentTasks:10,shopTasks:6,dur:88,openTasks:0},{d:"Mar 10",op:"MT",rentTasks:9,shopTasks:6,dur:82,openTasks:1},{d:"Mar 7",op:"MT",rentTasks:10,shopTasks:6,dur:80,openTasks:0}]},
+  {id:7,name:"Vantage Phila.",   loc:"Lobby",    opKey:"CS",tier:"T2",lv:"2026-03-15",tasks:2, sf:"low",   fr:"oos",  oos:0, scooters:5,comp:[1,1,0,1],
+   photo:{time:"10:22",ok:false,note:"Scooter E7 error. Low snack stock.",items:[{ico:"🛴",ok:false,l:"Scooter fault"},{ico:"🏪",ok:false,l:"Low stock"},{ico:"🧊",ok:false,l:"Ice cream OOS"}]},
+   visits:[{d:"Mar 15",op:"CS",rentTasks:7,shopTasks:3,dur:65,openTasks:3},{d:"Mar 8",op:"CS",rentTasks:8,shopTasks:5,dur:60,openTasks:1},{d:"Mar 1",op:"CS",rentTasks:8,shopTasks:4,dur:63,openTasks:2},{d:"Feb 22",op:"CS",rentTasks:8,shopTasks:5,dur:58,openTasks:0}]},
+  {id:8,name:"Nomia",            loc:"Midtown",  opKey:"TW",tier:"T2",lv:"2026-03-16",tasks:3, sf:"full",  fr:"full", oos:0, scooters:6,comp:[1,1,1,0],
+   photo:{time:"09:15",ok:false,note:"2 Dyson V10 faults. Removed from service.",items:[{ico:"🧹",ok:false,l:"Dyson fault x2"},{ico:"🏪",ok:true,l:"Shop stocked"},{ico:"🧊",ok:true,l:"Frozen"}]},
+   visits:[{d:"Mar 16",op:"TW",rentTasks:8,shopTasks:5,dur:70,openTasks:4},{d:"Mar 9",op:"TW",rentTasks:8,shopTasks:5,dur:68,openTasks:1},{d:"Mar 2",op:"TW",rentTasks:8,shopTasks:5,dur:65,openTasks:2},{d:"Feb 24",op:"TW",rentTasks:7,shopTasks:4,dur:72,openTasks:0}]},
+];
+
+const tierDays={T1:3.5,T2:7,T3:14};
+const tierLabel={T1:"2× weekly",T2:"1× weekly",T3:"Bi-weekly"};
+
+const TICKETS=[
+  {id:1,sev:"Critical",type:"Theft",    loc:"Riverside Plaza",    opKey:"LK",date:"Mar 14·17:55",mine:true, assignedTo:"Alex Morgan (AM)",dl:"ASAP",   status:"Escalated to Ops Lead",desc:"E-scooter stolen. CX #4821. Ops Lead involved, replacement cost pending.",next:"Confirm replacement cost with Ops Lead and initiate procurement.",history:[{who:"Lena K",what:"Reported theft",when:"Mar 14 17:55"},{who:"System",what:"Auto-escalated to AM",when:"Mar 14 17:56"},{who:"Alex M",what:"Notified Ops Lead",when:"Mar 14 18:10"},{who:"Ops Lead",what:"Police report filed #2026-441",when:"Mar 15 09:30"}]},
+  {id:2,sev:"Critical",type:"Equipment",loc:"Vantage Philadelphia",opKey:"CS",date:"Mar 16·22:25",mine:true, assignedTo:"Alex Morgan (AM)",dl:"Mar 18",status:"Pending technician",   desc:"Scooter 2199 — E7 error + non-functional brakes. Technician needed.",next:"Schedule technician visit.",history:[{who:"C. Szalwinski",what:"Flagged during visit",when:"Mar 16 22:25"},{who:"System",what:"Routed to AM",when:"Mar 16 22:25"},{who:"Alex M",what:"Technician contacted",when:"Mar 17 09:00"}]},
+  {id:3,sev:"Critical",type:"Equipment",loc:"Nomia",              opKey:"TW",date:"Mar 16·13:32",mine:true, assignedTo:"Alex Morgan (AM)",dl:"Mar 18",status:"Pending AM review",    desc:"Dyson V10 internal fault. LCD dark, blue LED blinking.",next:"Escalate to vendor for repair.",history:[{who:"T. Wilson",what:"Reported equipment fault",when:"Mar 16 13:32"},{who:"System",what:"Routed to AM",when:"Mar 16 13:32"}]},
+  {id:4,sev:"Critical",type:"Equipment",loc:"Nomia",              opKey:"TW",date:"Mar 16·13:28",mine:false,assignedTo:"Timothy Wilson",  dl:"Mar 19",status:"With operator",       desc:"Dyson V10 battery fault. Blinking blue LED after different charger.",next:"Operator to remove and replace.",history:[{who:"T. Wilson",what:"Reported second Dyson fault",when:"Mar 16 13:28"},{who:"System",what:"Assigned to operator",when:"Mar 16 13:29"}]},
+  {id:5,sev:"Critical",type:"Equipment",loc:"Midtown Square",     opKey:"JR",date:"Mar 16·12:10",mine:true, assignedTo:"Alex Morgan (AM)",dl:"Mar 19",status:"Pending AM review",    desc:"E-bike display unresponsive, throttle no response. Clicking motor.",next:"Remove e-bike. Escalate to vendor.",history:[{who:"J. Rivera",what:"Flagged e-bike fault",when:"Mar 16 12:10"},{who:"System",what:"Routed to AM",when:"Mar 16 12:10"}]},
+  {id:6,sev:"Non-crit",type:"Stock",    loc:"Harbor View",        opKey:"JP",date:"Mar 15·09:40",mine:false,assignedTo:"Jordan Park",     dl:"Mar 20",status:"With operator",       desc:"Snack shelf C low on chips and popcorn.",next:"Operator to restock on next visit.",history:[{who:"J. Park",what:"Low stock flagged",when:"Mar 15 09:40"},{who:"System",what:"Assigned to operator",when:"Mar 15 09:40"}]},
+  {id:7,sev:"Non-crit",type:"Clean",    loc:"Eastside Hub",       opKey:"MT",date:"Mar 14·11:00",mine:false,assignedTo:"Marcus Torres",   dl:"Mar 18",status:"With operator",       desc:"Common area messy, bins overflowing.",next:"Clean on next visit.",history:[{who:"M. Torres",what:"Cleanliness flagged",when:"Mar 14 11:00"},{who:"System",what:"Assigned to operator",when:"Mar 14 11:00"}]},
+  {id:8,sev:"Non-crit",type:"Access",   loc:"Harbor View",        opKey:"JP",date:"Mar 15·14:22",mine:true, assignedTo:"Alex Morgan (AM)",dl:"Mar 20",status:"Pending AM review",    desc:"Door lock intermittently failing.",next:"Inspect or arrange maintenance.",history:[{who:"J. Park",what:"Lock fault reported",when:"Mar 15 14:22"},{who:"System",what:"Routed to AM",when:"Mar 15 14:22"}]},
+];
+
+const OOS=[
+  {id:1,item:"E-Bike (x2)",      unit:"Westfield",   opKey:"PS",since:"Mar 1", cost:"$1,200",theft:false,assignedTo:"Alex Morgan (AM)",dl:"Mar 20",status:"Pending approval",vendor:"CityBike Supply",note:"2 e-bikes removed. Charger also affected.",history:[{w:"PS",what:"Flagged OOS",when:"Mar 1"},{w:"System",what:"Ticket created",when:"Mar 1"},{w:"Alex M",what:"Sent cost request to vendor",when:"Mar 3"}],prevIssues:["Jan 2026: E-bike #1 motor fault — repaired","Nov 2025: Flat tire x2"]},
+  {id:2,item:"Scooter Charger",  unit:"Harbor View", opKey:"JP",since:"Feb 27",cost:"$180",  theft:false,assignedTo:"Alex Morgan (AM)",dl:"Mar 21",status:"Pending approval",vendor:"TechGear Wholesale",note:"Charger damaged. Unit cannot charge scooters.",history:[{w:"JP",what:"Flagged OOS",when:"Feb 27"},{w:"System",what:"Ticket created",when:"Feb 27"}],prevIssues:["Dec 2025: Charger cable frayed — replaced"]},
+  {id:3,item:"Dyson V10 Battery",unit:"Nomia",       opKey:"TW",since:"Mar 16",cost:"$95",   theft:false,assignedTo:"Timothy Wilson",  dl:"Mar 22",status:"New",              vendor:"Dyson Service",   note:"Battery fault confirmed. Needs replacement.",history:[{w:"TW",what:"Fault reported",when:"Mar 16"},{w:"System",what:"Ticket created",when:"Mar 16"}],prevIssues:[]},
+  {id:4,item:"Electric Scooter", unit:"Riverside",   opKey:"LK",since:"Mar 14",cost:"$2,400",theft:true, assignedTo:"Ops Lead + AM",   dl:"ASAP",  status:"Police report",    vendor:"Insurance/Procure",note:"Stolen. Police report #2026-441. Insurance claim initiated.",history:[{w:"LK",what:"Theft reported",when:"Mar 14 17:55"},{w:"System",what:"Auto-escalated",when:"Mar 14 17:56"},{w:"Ops Lead",what:"Police report filed",when:"Mar 15 09:30"}],prevIssues:["Feb 2026: Same scooter had brake issue — repaired"]},
+];
+
+const OPSBUDDY=[
+  {unit:"Riverside Plaza", opKey:"LK",openTasks:4,pendingDeliveries:[{item:"Snacks restock",qty:24,eta:"Mar 19"},{item:"Drink refill",qty:48,eta:"Mar 19"}],supplies:[{item:"Cleaning kit",qty:2,eta:"Mar 20"}]},
+  {unit:"Westfield Unit",  opKey:"PS",openTasks:6,pendingDeliveries:[{item:"Frozen desserts",qty:12,eta:"Mar 20"}],supplies:[{item:"Charger cable",qty:1,eta:"Mar 21"}]},
+  {unit:"Nomia",           opKey:"TW",openTasks:5,pendingDeliveries:[{item:"Dyson V10 battery",qty:2,eta:"Mar 22"}],supplies:[]},
+  {unit:"Midtown Square",  opKey:"JR",openTasks:3,pendingDeliveries:[{item:"Snacks mixed box",qty:36,eta:"Mar 19"},{item:"Beverage pack",qty:24,eta:"Mar 19"}],supplies:[{item:"Lock parts",qty:1,eta:"Mar 23"}]},
+];
+
+function daysAgo(d){return Math.floor((new Date("2026-03-18")-new Date(d))/86400000);}
+
+// ── CSS ────────────────────────────────────────────────────────────────────────
+const css=`
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500;600&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:${C.bg};color:${C.text};font-size:13px;-webkit-font-smoothing:antialiased}
+button{font-family:'DM Sans',sans-serif;cursor:pointer}
+.app{display:flex;height:100vh;overflow:hidden}
+.sb{width:52px;flex-shrink:0;background:${C.sidebar};display:flex;flex-direction:column;align-items:center;padding:13px 0 11px;gap:2px}
+.sb-logo{width:34px;height:34px;background:#fff;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:${C.accent};margin-bottom:9px}
+.sb-i{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;color:rgba(255,255,255,.5);position:relative;transition:all .12s}
+.sb-i:hover,.sb-i.on{background:rgba(255,255,255,.16);color:#fff}
+.sb-dot{position:absolute;top:5px;right:5px;width:7px;height:7px;background:${C.red};border-radius:50%;border:2px solid ${C.sidebar}}
+.sb-gap{flex:1}.sb-div{width:26px;height:1px;background:rgba(255,255,255,.15);margin:4px 0}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{height:52px;background:${C.surface};border-bottom:1px solid ${C.border};display:flex;align-items:center;padding:0 20px;gap:10px;flex-shrink:0}
+.t-logo{font-size:15px;font-weight:800;color:${C.text};letter-spacing:-.02em}
+.t-logo span{color:${C.accent}}
+.t-div{width:1px;height:20px;background:${C.border}}
+.t-page{font-size:12px;font-weight:600;color:${C.muted}}
+.t-grow{flex:1}
+.t-search{display:flex;align-items:center;gap:6px;background:${C.bg};border:1px solid ${C.border};border-radius:8px;padding:5px 11px;font-size:11px;color:${C.muted};width:180px;cursor:text}
+.t-ic{width:30px;height:30px;border-radius:8px;border:1px solid ${C.border};background:${C.bg};display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;position:relative}
+.t-dot{position:absolute;top:5px;right:5px;width:6px;height:6px;background:${C.red};border-radius:50%;border:2px solid ${C.bg}}
+.amp{display:flex;align-items:center;gap:7px;padding:4px 10px 4px 6px;border:1px solid ${C.border};border-radius:22px;background:${C.surface};cursor:pointer;flex-shrink:0}
+.amp-av{width:26px;height:26px;border-radius:50%;background:${C.accent};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff}
+.amp-n{font-size:11px;font-weight:700;color:${C.text}}
+.amp-r{font-size:9px;color:${C.muted}}
+.body{flex:1;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:16px;scrollbar-width:thin;scrollbar-color:${C.border} transparent}
+/* KPI */
+.krow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{background:${C.surface};border:1px solid ${C.border};border-radius:14px;overflow:hidden;transition:box-shadow .15s;cursor:pointer;position:relative}
+.kpi:hover{box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.kpi-acc{position:absolute;top:0;left:0;right:0;height:3px;border-radius:14px 14px 0 0}
+.kpi-in{padding:18px 18px 16px;display:flex;align-items:flex-start;justify-content:space-between}
+.kpi-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:${C.muted};margin-bottom:5px}
+.kpi-val{font-size:38px;font-weight:800;font-family:'DM Mono',monospace;line-height:1;margin-bottom:4px}
+.kpi-sub{font-size:11px;color:${C.muted}}
+.kpi-ico{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;margin-top:2px}
+.kpi-foot{padding:8px 18px 12px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid ${C.border}}
+.kpi-tags{display:flex;gap:5px;flex-wrap:wrap}
+.view-link{font-size:10px;font-weight:700;color:${C.accent};white-space:nowrap;display:flex;align-items:center;gap:3px}
+/* Tags */
+.tag{display:inline-flex;align-items:center;gap:2px;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap}
+.tag.r{background:${C.redBg};color:${C.red};border:1px solid ${C.redBd}}
+.tag.a{background:${C.amberBg};color:${C.amber};border:1px solid ${C.amber}44}
+.tag.g{background:${C.greenBg};color:${C.green};border:1px solid ${C.green}44}
+.tag.p{background:${C.accentL};color:${C.accent};border:1px solid ${C.accent}44}
+.tag.b{background:${C.blueBg};color:${C.blue};border:1px solid ${C.blue}44}
+.tag.gr{background:${C.bg};color:${C.muted};border:1px solid ${C.border}}
+/* Table */
+.card{background:${C.surface};border:1px solid ${C.border};border-radius:14px;overflow:hidden}
+.card-hd{padding:12px 18px 10px;border-bottom:1px solid ${C.border};display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:13px;font-weight:800;color:${C.text};display:flex;align-items:center;gap:7px}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{padding:7px 14px;text-align:left;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:${C.muted};border-bottom:1px solid ${C.border};background:${C.bg};white-space:nowrap}
+.tbl td{padding:10px 14px;border-bottom:1px solid ${C.border};font-size:12px;color:${C.mid};vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:#FAFAFA;cursor:pointer}
+.b{font-weight:700;color:${C.text}}
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex-shrink:0}
+.opchip{display:flex;align-items:center;gap:5px}
+.dots{display:flex;gap:3px}.dot{width:8px;height:8px;border-radius:50%}
+.alink{font-size:11px;font-weight:700;color:${C.accent};cursor:pointer;padding:3px 8px;border-radius:6px;border:1px solid ${C.accent}33;background:${C.accentL};white-space:nowrap}
+.photo-btn{width:36px;height:30px;border-radius:6px;background:${C.bg};border:1px solid ${C.border};display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;transition:all .12s}
+.photo-btn:hover{border-color:${C.accent};background:${C.accentL}}
+/* Drawer */
+.overlay{position:fixed;inset:0;background:rgba(15,15,18,.45);z-index:200;display:flex;justify-content:flex-end}
+.drawer{height:100vh;background:${C.surface};display:flex;flex-direction:column;overflow:hidden;box-shadow:-8px 0 40px rgba(0,0,0,.18)}
+.dr-hd{padding:15px 20px 13px;border-bottom:1px solid ${C.border};display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.dr-ht{font-size:15px;font-weight:800;color:${C.text};display:flex;align-items:center;gap:8px}
+.dr-close{width:28px;height:28px;border-radius:7px;border:1px solid ${C.border};background:${C.bg};display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:${C.muted}}
+.dr-body{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:${C.border} transparent}
+.dr-tabs{display:flex;border-bottom:1px solid ${C.border};flex-shrink:0}
+.dr-tab{flex:1;padding:10px 8px;text-align:center;font-size:11px;font-weight:700;color:${C.muted};cursor:pointer;border-bottom:2.5px solid transparent;transition:all .12s}
+.dr-tab.on{color:${C.accent};border-bottom-color:${C.accent}}
+.dr-sec{padding:14px 20px;border-bottom:1px solid ${C.border}}
+.dr-sec:last-child{border-bottom:none}
+.dr-stl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:${C.muted};margin-bottom:10px}
+.info-box{background:${C.bg};border:1px solid ${C.border};border-radius:9px;padding:10px 12px;font-size:11px;color:${C.mid};line-height:1.6}
+.note-box{padding:9px 12px;border-radius:9px;font-size:11px;line-height:1.6}
+.note-box.a{background:${C.amberBg};color:#92400E;border-left:3px solid ${C.amber};border-radius:0 9px 9px 0}
+.note-box.r{background:${C.redBg};color:#B71C1C;border-left:3px solid ${C.red};border-radius:0 9px 9px 0}
+.note-box.p{background:${C.accentL};color:#4C1D95;border-left:3px solid ${C.accent};border-radius:0 9px 9px 0}
+/* ticket row in drawer */
+.tdr{padding:12px 0;border-bottom:1px solid ${C.border};display:flex;gap:11px;align-items:flex-start}
+.tdr:last-child{border-bottom:none}
+.tdr-ico{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.tdr-ico.r{background:${C.redBg}} .tdr-ico.a{background:${C.amberBg}}
+.tdr-b{flex:1;min-width:0}
+.tdr-title{font-size:12px;font-weight:700;color:${C.text};margin-bottom:2px}
+.tdr-desc{font-size:11px;color:${C.muted};line-height:1.5;margin-bottom:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;margin-bottom:6px}
+.kv{display:flex;flex-direction:column;gap:1px}
+.kv-k{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:${C.muted}}
+.kv-v{font-size:11px;font-weight:700;color:${C.text}}
+.timeline{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.tl-row{display:flex;gap:8px;align-items:flex-start}
+.tl-dot{width:7px;height:7px;border-radius:50%;background:${C.accent};flex-shrink:0;margin-top:4px}
+.tl-txt{font-size:10px;color:${C.muted};line-height:1.5}
+.tl-txt strong{color:${C.mid};font-weight:700}
+/* visit card */
+.visit-card{background:${C.bg};border:1px solid ${C.border};border-radius:10px;padding:11px 13px;margin-bottom:8px}
+.visit-card:last-child{margin-bottom:0}
+/* big action btn */
+.big-btn{padding:10px 16px;border-radius:10px;font-size:12px;font-weight:800;border:none;cursor:pointer;display:flex;align-items:center;gap:6px;justify-content:center}
+.big-btn.p{background:${C.accent};color:#fff}
+.big-btn.r{background:${C.red};color:#fff}
+.big-btn.gr{background:${C.bg};color:${C.mid};border:1px solid ${C.border}}
+/* opsbuddy */
+.ob-row{padding:11px 14px;border-bottom:1px solid ${C.border};display:flex;align-items:center;gap:10px}
+.ob-row:last-child{border-bottom:none}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:${C.border};border-radius:3px}
+`;
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function Av({k,size=22}){return <div className="av" style={{width:size,height:size,background:OP[k]?.color||C.accent,fontSize:size*.4}}>{k}</div>;}
+function Tag({c="gr",children,style}){return <span className={`tag ${c}`} style={style}>{children}</span>;}
+function KV({label,value,color}){return <div className="kv"><div className="kv-k">{label}</div><div className="kv-v" style={color?{color}:{}}>{value}</div></div>;}
+function Btn({children,c="p",onClick,style}){return <button className={`big-btn ${c}`} onClick={onClick} style={style}>{children}</button>;}
+
+function stockColor(s){return s==="full"?C.green:s==="low"?C.amber:C.red;}
+function stockLabel(s){return s==="full"?"Full":s==="low"?"Low":"OOS";}
+
+function computeSLA(u){
+  const d=daysAgo(u.lv), thr=tierDays[u.tier], dueIn=thr-d, ov=d>thr;
+  return {d,thr,dueIn:Math.round(dueIn*10)/10,ov,soon:!ov&&dueIn<=1};
+}
+
+// ── KPI STRIP ─────────────────────────────────────────────────────────────────
+function KPIStrip({onOpen}){
+  const slaRows=UNITS.map(u=>({...u,...computeSLA(u)}));
+  const od=slaRows.filter(r=>r.ov).length;
+  const soon=slaRows.filter(r=>r.soon).length;
+  const crit=TICKETS.filter(t=>t.sev==="Critical").length;
+  const mine=TICKETS.filter(t=>t.mine).length;
+  const oosPend=OOS.filter(o=>!o.theft).length;
+  const theft=OOS.filter(o=>o.theft).length;
+  const obTasks=OPSBUDDY.reduce((s,o)=>s+o.openTasks,0);
+  const obDel=OPSBUDDY.reduce((s,o)=>s+o.pendingDeliveries.length,0);
+
+  const kpis=[
+    {key:"units",  color:C.accent,  bg:C.accentL, ico:"🏢", lbl:"Total Units",    val:UNITS.length,   sub:`${UNITS.length} assigned to you`,
+     tags:[<Tag key="a" c="gr">{UNITS.length} units</Tag>,<Tag key="b" c={od>0?"r":"g"}>{od>0?`${od} overdue`:`All on track`}</Tag>]},
+    {key:"tickets",color:C.red,     bg:C.redBg,   ico:"🎫", lbl:"Open Tickets",   val:TICKETS.length, sub:`${mine} to you · ${crit} critical`,
+     tags:[<Tag key="a" c="r">{crit} critical</Tag>,<Tag key="b" c="p">{mine} assigned to you</Tag>]},
+    {key:"sla",    color:C.amber,   bg:C.amberBg, ico:"📅", lbl:"Visit SLA",      val:od+soon,        sub:`${od} overdue · ${soon} due soon`,
+     tags:[od>0?<Tag key="a" c="r">{od} overdue</Tag>:<Tag key="a" c="g">All on track</Tag>,soon>0?<Tag key="b" c="a">{soon} due soon</Tag>:null]},
+    {key:"oos",    color:C.amber,   bg:C.amberBg, ico:"🔑", lbl:"OOS Rent Items", val:OOS.length,     sub:`${oosPend} with Ops Lead · ${theft} theft`,
+     tags:[<Tag key="a" c="a">{oosPend} pending</Tag>,theft>0?<Tag key="b" c="r">{theft} theft</Tag>:null]},
+    {key:"ops",    color:C.blue,    bg:C.blueBg,  ico:"⚙️", lbl:"OpsBuddy Tasks", val:obTasks,        sub:`${obDel} deliveries pending`,
+     tags:[<Tag key="a" c="b">{obTasks} open tasks</Tag>,<Tag key="b" c="gr">{obDel} deliveries</Tag>]},
+  ];
+
+  return(
+    <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:11}}>
+      {kpis.map(k=>(
+        <div className="kpi" key={k.key} onClick={()=>onOpen(k.key)}>
+          <div className="kpi-acc" style={{background:k.color}}/>
+          <div className="kpi-in">
+            <div>
+              <div className="kpi-lbl">{k.lbl}</div>
+              <div className="kpi-val" style={{color:k.color}}>{k.val}</div>
+              <div className="kpi-sub">{k.sub}</div>
+            </div>
+            <div className="kpi-ico" style={{background:k.bg}}>{k.ico}</div>
+          </div>
+          <div className="kpi-foot">
+            <div className="kpi-tags">{k.tags.filter(Boolean)}</div>
+            <span className="view-link">View →</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── UNITS TABLE ───────────────────────────────────────────────────────────────
+function UnitsTable({onView,onPhoto}){
+  const rows=UNITS.map(u=>({...u,...computeSLA(u)})).sort((a,b)=>{
+    const r=x=>x.ov?0:x.soon?1:2; return r(a)-r(b);
+  });
+  const onTrack=rows.filter(r=>!r.ov&&!r.soon).length;
+  const weeks=["W-4","W-3","W-2","W-1"];
+
+  return(
+    <div className="card">
+      <div className="card-hd">
+        <div className="card-title">
+          🏢 Units Overview
+          <Tag c="gr">{UNITS.length} units</Tag>
+          <Tag c="g">{onTrack} on track</Tag>
+          {rows.filter(r=>r.ov).length>0&&<Tag c="r">{rows.filter(r=>r.ov).length} overdue</Tag>}
+          {rows.filter(r=>r.soon).length>0&&<Tag c="a">{rows.filter(r=>r.soon).length} due soon</Tag>}
+        </div>
+        <div style={{display:"flex",gap:8,alignItems:"center"}}>
+          <span style={{fontSize:10,color:C.muted,display:"flex",alignItems:"center",gap:5}}>
+            <span className="dot" style={{background:C.green}}/> Met
+            <span className="dot" style={{background:C.red,marginLeft:3}}/> Missed
+          </span>
+          <button style={{padding:"4px 10px",border:`1px solid ${C.border}`,background:C.bg,borderRadius:7,fontSize:10,fontWeight:700,color:C.muted}}>Export ✏</button>
+        </div>
+      </div>
+      <table className="tbl">
+        <thead><tr>
+          <th>Unit / Location</th>
+          <th>Operator</th>
+          <th>SLA Tier</th>
+          <th>Last Visit</th>
+          <th style={{textAlign:"center"}}>4-Week History</th>
+          <th>Open Tasks</th>
+          <th>Shop Stock</th>
+          <th>Frozen / Ice</th>
+          <th>OOS Rent</th>
+          <th style={{textAlign:"center"}}>Last Photo</th>
+          <th></th>
+        </tr></thead>
+        <tbody>
+          {rows.map(u=>(
+            <tr key={u.id} onClick={()=>onView(u)}>
+              <td>
+                <div className="b" style={{fontSize:12}}>{u.name}</div>
+                <div style={{fontSize:10,color:C.muted}}>{u.loc} · {u.scooters} scooters</div>
+              </td>
+              <td>
+                <div className="opchip">
+                  <Av k={u.opKey} size={22}/>
+                  <span style={{fontSize:11,fontWeight:600,color:C.mid}}>{OP[u.opKey]?.name.split(" ")[0]}</span>
+                </div>
+              </td>
+              <td>
+                <div style={{fontSize:11,fontWeight:700,color:C.text}}>{u.tier}</div>
+                <div style={{fontSize:9,color:C.muted}}>{tierLabel[u.tier]}</div>
+              </td>
+              <td>
+                <div style={{fontSize:11,fontFamily:"'DM Mono',monospace",fontWeight:700,color:u.ov?C.red:u.soon?C.amber:C.text}}>
+                  {u.lv.slice(5).replace("-","/")}
+                </div>
+                <div style={{fontSize:9,fontWeight:700,color:u.ov?C.red:u.soon?C.amber:C.muted}}>
+                  {u.ov?`${u.d}d overdue`:u.soon?`due in ${Math.round(u.dueIn)}d`:`${u.d}d ago`}
+                </div>
+              </td>
+              <td>
+                <div className="dots" style={{justifyContent:"center"}}>
+                  {u.comp.map((ok,i)=><div key={i} className="dot" title={weeks[i]} style={{background:ok?C.green:C.red}}/>)}
+                </div>
+              </td>
+              <td>
+                {u.tasks>0?<Tag c="r">▲ {u.tasks}</Tag>:<span style={{color:C.muted,fontSize:11}}>—</span>}
+              </td>
+              <td>
+                <span style={{fontSize:11,fontWeight:700,color:stockColor(u.sf)}}>{stockLabel(u.sf)}</span>
+              </td>
+              <td>
+                <span style={{fontSize:11,fontWeight:700,color:stockColor(u.fr)}}>{stockLabel(u.fr)}</span>
+              </td>
+              <td>
+                {u.oos>0?<Tag c="r">⚡ {u.oos}</Tag>:<span style={{color:C.muted,fontSize:11}}>—</span>}
+              </td>
+              <td style={{textAlign:"center"}}>
+                <div className="photo-btn" title="View last visit photos" onClick={e=>{e.stopPropagation();onPhoto(u);}}>📷</div>
+              </td>
+              <td onClick={e=>{e.stopPropagation();onView(u);}}>
+                <span className="alink">View →</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ── UNIT DETAIL DRAWER ────────────────────────────────────────────────────────
+function UnitDrawer({unit,onClose}){
+  const [tab,setTab]=useState("overview");
+  if(!unit)return null;
+  const {d,ov,soon,dueIn}=computeSLA(unit);
+  const unitTickets=TICKETS.filter(t=>t.loc.includes(unit.name.split(" ")[0])||unit.name.includes(t.loc.split(" ")[0]));
+  const ob=OPSBUDDY.find(o=>o.unit.includes(unit.name.split(" ")[0])||unit.name.includes(o.unit.split(" ")[0]));
+  const weeks=["W-4","W-3","W-2","W-1"];
+
+  return(
+    <div className="overlay" onClick={onClose}>
+      <div className="drawer" style={{width:620}} onClick={e=>e.stopPropagation()}>
+        <div className="dr-hd">
+          <div className="dr-ht">
+            🏢 {unit.name}
+            <Tag c={ov?"r":soon?"a":"g"}>{unit.tier} · {tierLabel[unit.tier]}</Tag>
+          </div>
+          <div className="dr-close" onClick={onClose}>✕</div>
+        </div>
+        <div className="dr-tabs">
+          {[["overview","Overview"],["sla","SLA & Visits"],["tasks","Tasks & Tickets"],["opsbuddy","OpsBuddy"]].map(([id,lbl])=>(
+            <div key={id} className={`dr-tab ${tab===id?"on":""}`} onClick={()=>setTab(id)}>{lbl}</div>
+          ))}
+        </div>
+        <div className="dr-body">
+
+          {tab==="overview"&&(
+            <>
+              <div className="dr-sec" style={{display:"flex",gap:14,alignItems:"flex-start"}}>
+                <div style={{flex:1}}>
+                  <div className="dr-stl">Unit Info</div>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+                    <KV label="Location" value={`${unit.name} · ${unit.loc}`}/>
+                    <KV label="Operator" value={OP[unit.opKey]?.name}/>
+                    <KV label="Scooters" value={`${unit.scooters} units`}/>
+                    <KV label="SLA Tier" value={`${unit.tier} — ${tierLabel[unit.tier]}`}/>
+                    <KV label="Shop Stock" value={stockLabel(unit.sf)} color={stockColor(unit.sf)}/>
+                    <KV label="Frozen / Ice" value={stockLabel(unit.fr)} color={stockColor(unit.fr)}/>
+                  </div>
+                </div>
+                <div style={{width:160,flexShrink:0}}>
+                  <div className="dr-stl">Last Photo</div>
+                  <div style={{background:C.bg,border:`1px solid ${C.border}`,borderRadius:10,padding:12,textAlign:"center"}}>
+                    <div style={{fontSize:28,marginBottom:5}}>📷</div>
+                    <div style={{fontSize:10,fontWeight:700,color:C.text}}>{unit.lv}</div>
+                    <div style={{fontSize:10,color:C.muted}}>at {unit.photo.time}</div>
+                    <div style={{marginTop:8,display:"flex",flexDirection:"column",gap:4}}>
+                      {unit.photo.items.map((p,i)=>(
+                        <div key={i} style={{display:"flex",alignItems:"center",gap:5,fontSize:10}}>
+                          <span style={{fontSize:12}}>{p.ico}</span>
+                          <span style={{flex:1,color:C.mid}}>{p.l}</span>
+                          <span style={{fontWeight:700,color:p.ok?C.green:C.red}}>{p.ok?"✓":"⚠"}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="dr-sec">
+                <div className="dr-stl">Last 4 Visits — Summary</div>
+                {unit.visits.map((v,i)=>(
+                  <div key={i} className="visit-card">
+                    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
+                      <div style={{display:"flex",alignItems:"center",gap:8}}>
+                        <Av k={v.op} size={22}/>
+                        <div>
+                          <div style={{fontSize:12,fontWeight:700,color:C.text}}>{v.d}</div>
+                          <div style={{fontSize:10,color:C.muted}}>{OP[v.op]?.name}</div>
+                        </div>
+                      </div>
+                      {i===0&&<Tag c="p">Latest</Tag>}
+                    </div>
+                    <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:7}}>
+                      {[["Rent tasks",`${v.rentTasks} done`],[" Shop tasks",`${v.shopTasks} done`],["Duration",`${v.dur} min`],["Open tasks",v.openTasks>0?`${v.openTasks} open`:"All clear"]].map(([k,val],j)=>(
+                        <div key={j} style={{background:C.surface,border:`1px solid ${C.border}`,borderRadius:7,padding:"6px 8px"}}>
+                          <div style={{fontSize:9,color:C.muted,fontWeight:700,textTransform:"uppercase",letterSpacing:".06em",marginBottom:2}}>{k}</div>
+                          <div style={{fontSize:12,fontWeight:800,color:k==="Open tasks"&&v.openTasks>0?C.red:C.text}}>{val}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <div style={{marginTop:10}}>
+                  <button className="big-btn gr" style={{width:"100%"}}>📋 See All Visit Details</button>
+                </div>
+              </div>
+            </>
+          )}
+
+          {tab==="sla"&&(
+            <>
+              <div className="dr-sec">
+                <div className="dr-stl">SLA Status</div>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:14}}>
+                  <div className="info-box">
+                    <div style={{fontSize:9,color:C.muted,fontWeight:700,textTransform:"uppercase",letterSpacing:".07em",marginBottom:3}}>SLA Tier</div>
+                    <div style={{fontSize:16,fontWeight:800,color:C.accent}}>{unit.tier}</div>
+                    <div style={{fontSize:10,color:C.muted}}>{tierLabel[unit.tier]}</div>
+                  </div>
+                  <div className="info-box">
+                    <div style={{fontSize:9,color:C.muted,fontWeight:700,textTransform:"uppercase",letterSpacing:".07em",marginBottom:3}}>Last Visit</div>
+                    <div style={{fontSize:16,fontWeight:800,color:ov?C.red:C.text}}>{unit.lv.slice(5).replace("-","/")}</div>
+                    <div style={{fontSize:10,fontWeight:700,color:ov?C.red:soon?C.amber:C.green}}>{ov?`${d}d overdue`:soon?`Due in ${Math.round(dueIn)}d`:`${d}d ago — on track`}</div>
+                  </div>
+                  <div className="info-box">
+                    <div style={{fontSize:9,color:C.muted,fontWeight:700,textTransform:"uppercase",letterSpacing:".07em",marginBottom:3}}>4-Week Compliance</div>
+                    <div style={{fontSize:16,fontWeight:800,color:C.text}}>{unit.comp.filter(Boolean).length}/4</div>
+                    <div className="dots" style={{marginTop:4}}>{unit.comp.map((ok,i)=><div key={i} className="dot" title={weeks[i]} style={{background:ok?C.green:C.red}}/>)}</div>
+                  </div>
+                </div>
+                <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:10}}>
+                  <Btn c="gr" style={{flex:1}}>💬 Chat with {OP[unit.opKey]?.name.split(" ")[0]}</Btn>
+                  <Btn c="p"  style={{flex:1}}>📅 Schedule Visit</Btn>
+                </div>
+              </div>
+              <div className="dr-sec">
+                <div className="dr-stl">Visit Performance</div>
+                <table className="tbl" style={{fontSize:11}}>
+                  <thead><tr><th>Date</th><th>Rent Tasks</th><th>Shop Tasks</th><th>Duration</th><th>Open After</th><th>Avg vs This</th></tr></thead>
+                  <tbody>
+                    {unit.visits.map((v,i)=>{
+                      const avgDur=Math.round(unit.visits.reduce((s,x)=>s+x.dur,0)/unit.visits.length);
+                      return(
+                        <tr key={i}>
+                          <td style={{fontFamily:"'DM Mono',monospace"}}>{v.d}</td>
+                          <td><span style={{fontWeight:700,color:C.green}}>✓ {v.rentTasks}</span></td>
+                          <td><span style={{fontWeight:700,color:C.green}}>✓ {v.shopTasks}</span></td>
+                          <td style={{fontFamily:"'DM Mono',monospace"}}>{v.dur} min</td>
+                          <td>{v.openTasks>0?<Tag c="r">{v.openTasks}</Tag>:<Tag c="g">Clear</Tag>}</td>
+                          <td style={{fontFamily:"'DM Mono',monospace",color:v.dur>avgDur?C.amber:C.green}}>{v.dur>avgDur?`+${v.dur-avgDur}`:`-${avgDur-v.dur}`} min</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {tab==="tasks"&&(
+            <>
+              {unitTickets.length===0&&<div style={{padding:40,textAlign:"center",color:C.muted}}>No open tickets for this unit</div>}
+              {unitTickets.length>0&&(
+                <div className="dr-sec">
+                  <div className="dr-stl">Open Tickets — {unit.name}</div>
+                  {unitTickets.map(t=>(
+                    <div key={t.id} className="tdr">
+                      <div className={`tdr-ico ${t.sev==="Critical"?"r":"a"}`}>{t.type==="Theft"?"🚨":t.sev==="Critical"?"⚠️":"📋"}</div>
+                      <div className="tdr-b">
+                        <div style={{display:"flex",gap:4,marginBottom:4,flexWrap:"wrap"}}>
+                          <Tag c={t.sev==="Critical"?"r":"a"}>{t.sev}</Tag>
+                          <Tag c="gr">{t.type}</Tag>
+                          {t.mine&&<Tag c="p">→ You</Tag>}
+                        </div>
+                        <div className="tdr-title">{t.desc}</div>
+                        <div className="grid2" style={{marginTop:6}}>
+                          <KV label="Assigned" value={t.assignedTo} color={t.mine?C.accent:undefined}/>
+                          <KV label="Deadline" value={t.dl} color={t.dl==="ASAP"?C.red:undefined}/>
+                          <KV label="Status" value={t.status}/>
+                          <KV label="Date" value={t.date}/>
+                        </div>
+                        <div className="note-box p" style={{marginTop:6}}><strong>Next: </strong>{t.next}</div>
+                        <div className="timeline" style={{marginTop:8}}>
+                          {t.history.map((h,i)=>(
+                            <div key={i} className="tl-row">
+                              <div className="tl-dot"/>
+                              <div className="tl-txt"><strong>{h.who}</strong> — {h.what} <span style={{color:C.border}}>·</span> {h.when}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {tab==="opsbuddy"&&(
+            <>
+              {!ob&&<div style={{padding:40,textAlign:"center",color:C.muted}}>No pending OpsBuddy items</div>}
+              {ob&&(
+                <>
+                  <div className="dr-sec">
+                    <div className="dr-stl">Open Tasks in OpsBuddy</div>
+                    <div style={{display:"flex",gap:10}}>
+                      <div className="info-box" style={{flex:1,textAlign:"center"}}>
+                        <div style={{fontSize:24,fontWeight:800,color:ob.openTasks>3?C.red:C.amber}}>{ob.openTasks}</div>
+                        <div style={{fontSize:10,color:C.muted}}>Open tasks</div>
+                      </div>
+                      <div className="info-box" style={{flex:1,textAlign:"center"}}>
+                        <div style={{fontSize:24,fontWeight:800,color:C.blue}}>{ob.pendingDeliveries.length}</div>
+                        <div style={{fontSize:10,color:C.muted}}>Pending deliveries</div>
+                      </div>
+                      <div className="info-box" style={{flex:1,textAlign:"center"}}>
+                        <div style={{fontSize:24,fontWeight:800,color:C.accent}}>{ob.supplies.length}</div>
+                        <div style={{fontSize:10,color:C.muted}}>Supplies inbound</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="dr-sec">
+                    <div className="dr-stl">Pending Deliveries</div>
+                    {ob.pendingDeliveries.map((d,i)=>(
+                      <div key={i} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 0",borderBottom:`1px solid ${C.border}`}}>
+                        <div style={{fontSize:16}}>📦</div>
+                        <div style={{flex:1}}>
+                          <div style={{fontSize:12,fontWeight:700,color:C.text}}>{d.item}</div>
+                          <div style={{fontSize:10,color:C.muted}}>Qty: {d.qty}</div>
+                        </div>
+                        <Tag c="b">ETA {d.eta}</Tag>
+                      </div>
+                    ))}
+                    {ob.pendingDeliveries.length===0&&<div style={{fontSize:12,color:C.muted}}>No pending deliveries</div>}
+                  </div>
+                  {ob.supplies.length>0&&(
+                    <div className="dr-sec">
+                      <div className="dr-stl">Supplies Inbound</div>
+                      {ob.supplies.map((s,i)=>(
+                        <div key={i} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 0"}}>
+                          <div style={{fontSize:16}}>🛠</div>
+                          <div style={{flex:1}}><div style={{fontSize:12,fontWeight:700,color:C.text}}>{s.item}</div><div style={{fontSize:10,color:C.muted}}>Qty: {s.qty}</div></div>
+                          <Tag c="b">ETA {s.eta}</Tag>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── TICKETS DRAWER ────────────────────────────────────────────────────────────
+function TicketsDrawer({onClose}){
+  const [tab,setTab]=useState("mine");
+  const mine=TICKETS.filter(t=>t.mine);
+  const crit=TICKETS.filter(t=>t.sev==="Critical");
+  const all=TICKETS;
+  const sets={mine,crit,all};
+  const current=sets[tab]||all;
+
+  function TRow({t}){
+    const isTheft=t.type==="Theft";
+    return(
+      <div className="tdr" style={isTheft?{background:C.redBg,borderRadius:10,padding:10,marginBottom:6,border:`1px solid ${C.redBd}`}:{}}>
+        <div className={`tdr-ico ${t.sev==="Critical"?"r":"a"}`}>{isTheft?"🚨":t.sev==="Critical"?"⚠️":"📋"}</div>
+        <div className="tdr-b">
+          <div style={{display:"flex",gap:4,marginBottom:4,flexWrap:"wrap"}}>
+            <Tag c={t.sev==="Critical"?"r":"a"}>{t.sev}</Tag>
+            <Tag c="gr">{t.type}</Tag>
+            {t.mine&&<Tag c="p">→ You</Tag>}
+          </div>
+          <div className="tdr-title">{t.loc}</div>
+          <div style={{fontSize:11,color:C.muted,marginBottom:6}}>{t.desc}</div>
+          <div className="grid2">
+            <KV label="Assigned to" value={t.assignedTo} color={t.mine?C.accent:undefined}/>
+            <KV label="Deadline" value={t.dl} color={t.dl==="ASAP"?C.red:undefined}/>
+            <KV label="Status" value={t.status}/>
+            <KV label="Date" value={t.date}/>
+          </div>
+          <div className="note-box p" style={{marginTop:6}}><strong>Next: </strong>{t.next}</div>
+          <div className="timeline" style={{marginTop:8}}>
+            {t.history.map((h,i)=>(
+              <div key={i} className="tl-row">
+                <div className="tl-dot"/>
+                <div className="tl-txt"><strong>{h.who}</strong> — {h.what} · {h.when}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={{flexShrink:0,display:"flex",flexDirection:"column",gap:5,alignItems:"flex-end"}}>
+          <div style={{fontSize:10,color:C.muted,fontFamily:"'DM Mono',monospace",whiteSpace:"nowrap"}}>{t.date}</div>
+          <button className={`big-btn ${t.sev==="Critical"?"r":"p"}`} style={{fontSize:11,padding:"5px 12px"}}>Resolve</button>
+        </div>
+      </div>
+    );
+  }
+
+  return(
+    <div className="overlay" onClick={onClose}>
+      <div className="drawer" style={{width:700}} onClick={e=>e.stopPropagation()}>
+        <div className="dr-hd">
+          <div className="dr-ht">🎫 Open Tickets <Tag c="r">{TICKETS.length} total</Tag></div>
+          <div className="dr-close" onClick={onClose}>✕</div>
+        </div>
+        <div style={{padding:"9px 20px",borderBottom:`1px solid ${C.border}`,display:"flex",gap:6}}>
+          <Tag c="r">{crit.length} critical</Tag>
+          <Tag c="p">{mine.length} assigned to you</Tag>
+          <Tag c="a">{TICKETS.filter(t=>t.type==="Theft").length} theft</Tag>
+          <Tag c="gr">{TICKETS.filter(t=>t.status.includes("operator")).length} with operator</Tag>
+        </div>
+        <div className="dr-tabs">
+          <div className={`dr-tab ${tab==="mine"?"on":""}`} onClick={()=>setTab("mine")}>📌 Assigned to You ({mine.length})</div>
+          <div className={`dr-tab ${tab==="crit"?"on":""}`} onClick={()=>setTab("crit")}>⚠️ Critical ({crit.length})</div>
+          <div className={`dr-tab ${tab==="all"?"on":""}`} onClick={()=>setTab("all")}>📋 All Tickets ({all.length})</div>
+        </div>
+        <div className="dr-body">
+          <div className="dr-sec">
+            {current.map(t=><TRow key={t.id} t={t}/>)}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── SLA DRAWER ────────────────────────────────────────────────────────────────
+function SLADrawer({onClose}){
+  const rows=UNITS.map(u=>({...u,...computeSLA(u)})).sort((a,b)=>a.dueIn-b.dueIn);
+  const weeks=["W-4","W-3","W-2","W-1"];
+  return(
+    <div className="overlay" onClick={onClose}>
+      <div className="drawer" style={{width:680}} onClick={e=>e.stopPropagation()}>
+        <div className="dr-hd">
+          <div className="dr-ht">📅 Visit SLA — All Units <Tag c="r">{rows.filter(r=>r.ov).length} overdue</Tag></div>
+          <div className="dr-close" onClick={onClose}>✕</div>
+        </div>
+        <div style={{padding:"9px 20px",borderBottom:`1px solid ${C.border}`,display:"flex",gap:6}}>
+          <Tag c="r">{rows.filter(r=>r.ov).length} overdue</Tag>
+          <Tag c="a">{rows.filter(r=>r.soon).length} due soon</Tag>
+          <Tag c="g">{rows.filter(r=>!r.ov&&!r.soon).length} on track</Tag>
+        </div>
+        <div className="dr-body">
+          {rows.map(u=>{
+            const avgDur=Math.round(u.visits.reduce((s,v)=>s+v.dur,0)/u.visits.length);
+            const avgRent=Math.round(u.visits.reduce((s,v)=>s+v.rentTasks,0)/u.visits.length*10)/10;
+            const avgShop=Math.round(u.visits.reduce((s,v)=>s+v.shopTasks,0)/u.visits.length*10)/10;
+            return(
+              <div key={u.id} className="dr-sec">
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
+                  <div style={{display:"flex",alignItems:"center",gap:8}}>
+                    <Av k={u.opKey} size={28}/>
+                    <div>
+                      <div style={{fontSize:13,fontWeight:800,color:C.text}}>{u.name}</div>
+                      <div style={{fontSize:11,color:C.muted}}>{OP[u.opKey]?.name} · {tierLabel[u.tier]}</div>
+                    </div>
+                  </div>
+                  <div style={{display:"flex",gap:6,alignItems:"center"}}>
+                    <Tag c={u.ov?"r":u.soon?"a":"g"}>
+                      {u.ov?`${u.d}d overdue`:u.soon?`Due in ${Math.round(u.dueIn)}d`:`${u.d}d ago`}
+                    </Tag>
+                    <div className="dots">{u.comp.map((ok,i)=><div key={i} className="dot" title={weeks[i]} style={{background:ok?C.green:C.red}}/>)}</div>
+                    <button className="big-btn gr" style={{padding:"4px 10px",fontSize:10}}>💬 Chat</button>
+                  </div>
+                </div>
+                <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8}}>
+                  {[["Avg visit time",`${avgDur} min`],["Avg rent tasks",`${avgRent}/visit`],["Avg shop tasks",`${avgShop}/visit`],["Scooters",`${u.scooters} total`]].map(([k,v])=>(
+                    <div key={k} className="info-box">
+                      <div style={{fontSize:9,color:C.muted,fontWeight:700,textTransform:"uppercase",letterSpacing:".07em",marginBottom:2}}>{k}</div>
+                      <div style={{fontSize:13,fontWeight:800,color:C.text}}>{v}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── OOS DRAWER (read-only for AM — Ops Lead owns approval) ─────────────────
+function OOSDrawer({onClose}){
+  const awaitingOpsLead = OOS.filter(o=>!o.theft&&!o.deliveryEta).length;
+  const onOrder = OOS.filter(o=>o.deliveryEta).length;
+
+  function statusTagProps(o){
+    if(o.theft) return {c:"r", label:"Stolen"};
+    if(o.deliveryEta) return {c:"g", label:"On order"};
+    return {c:"a", label:"Awaiting Ops Lead"};
+  }
+
+  function ownerBg(role){
+    if(role==="Ops Lead") return {bg:C.accentL, color:C.accent};
+    if(role==="Tech Team") return {bg:C.greenBg, color:C.green};
+    return {bg:C.redBg, color:C.red};
+  }
+
+  return(
+    <div className="overlay" onClick={onClose}>
+      <div className="drawer" style={{width:640}} onClick={e=>e.stopPropagation()}>
+        <div className="dr-hd">
+          <div className="dr-ht">🔑 OOS Rent Items <Tag c="a">{OOS.length} items</Tag></div>
+          <div className="dr-close" onClick={onClose}>✕</div>
+        </div>
+
+        {/* summary strip */}
+        <div style={{padding:"9px 20px",borderBottom:`1px solid ${C.border}`,display:"flex",gap:6,flexWrap:"wrap"}}>
+          <Tag c="a">{awaitingOpsLead} awaiting Ops Lead</Tag>
+          {onOrder>0&&<Tag c="g">{onOrder} on order</Tag>}
+          <Tag c="r">{OOS.filter(o=>o.theft).length} theft</Tag>
+          <Tag c="gr">~$${OOS.reduce((s,o)=>s+parseInt(o.cost.replace(/[$,]/g,"")),0).toLocaleString()} est.</Tag>
+        </div>
+
+        {/* info note - AM role clarified */}
+        <div style={{padding:"10px 20px",background:C.blueBg,borderBottom:`1px solid ${C.blue}33`,fontSize:11,color:"#1565C0",display:"flex",gap:7,alignItems:"flex-start"}}>
+          <span>ℹ️</span>
+          <span>Cost approval is managed by <strong>Ops Lead</strong>. As Area Manager you have visibility into status, who currently owns each ticket, and expected delivery dates.</span>
+        </div>
+
+        <div className="dr-body">
+          {OOS.map(o=>{
+            const {c:stc, label:stLabel} = statusTagProps(o);
+            const {bg:owBg, color:owColor} = ownerBg(o.ownerRole);
+            return(
+              <div key={o.id} className="dr-sec" style={o.theft?{background:C.redBg}:{}}>
+                <div style={{display:"flex",alignItems:"flex-start",gap:12}}>
+                  <div style={{width:36,height:36,borderRadius:9,background:o.theft?C.redBg:C.amberBg,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,flexShrink:0,border:`1px solid ${o.theft?C.redBd:C.amber+"44"}`}}>
+                    {o.theft?"🚨":"🔑"}
+                  </div>
+                  <div style={{flex:1}}>
+                    {/* title row */}
+                    <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:4,flexWrap:"wrap"}}>
+                      <div style={{fontSize:14,fontWeight:800,color:C.text}}>{o.item}</div>
+                      <Tag c={stc}>{stc==="g"?"✓ "+stLabel:stc==="r"?"🚨 "+stLabel:stLabel}</Tag>
+                    </div>
+
+                    {/* unit + operator */}
+                    <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:10}}>
+                      <Av k={o.opKey} size={18}/>
+                      <span style={{fontSize:11,color:C.muted}}>{o.unit} · {OP[o.opKey]?.name} · OOS since {o.since}</span>
+                    </div>
+
+                    {/* key info grid */}
+                    <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:10}}>
+                      {/* Current owner - most important for AM */}
+                      <div style={{background:owBg,borderRadius:9,padding:"8px 10px",border:`1px solid ${owColor}44`,gridColumn:"1/3"}}>
+                        <div style={{fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:".08em",color:owColor,marginBottom:3}}>Currently assigned to</div>
+                        <div style={{fontSize:13,fontWeight:800,color:owColor}}>{o.currentOwner}</div>
+                        <div style={{fontSize:10,color:owColor,opacity:.8}}>{o.ownerRole}</div>
+                      </div>
+                      {/* Delivery ETA or status */}
+                      <div style={{background:o.deliveryEta?C.greenBg:C.bg,borderRadius:9,padding:"8px 10px",border:`1px solid ${o.deliveryEta?C.green+"44":C.border}`}}>
+                        <div style={{fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:".08em",color:o.deliveryEta?C.green:C.muted,marginBottom:3}}>Delivery ETA</div>
+                        <div style={{fontSize:13,fontWeight:800,color:o.deliveryEta?C.green:C.muted}}>{o.deliveryEta||"Pending"}</div>
+                      </div>
+                      <KV label="Est. Cost" value={o.cost} color={o.theft?C.red:undefined}/>
+                      <KV label="Vendor" value={o.vendor}/>
+                      <KV label="Unit" value={o.unit}/>
+                    </div>
+
+                    {/* note */}
+                    <div className={"note-box "+(o.theft?"r":"a")} style={{marginBottom:10}}>{o.note}</div>
+
+                    {/* workflow history */}
+                    <div style={{fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:".08em",color:C.muted,marginBottom:6}}>Workflow history</div>
+                    <div className="timeline" style={{marginBottom:10}}>
+                      {o.history.map((h,i)=>(
+                        <div key={i} className="tl-row">
+                          <div className="tl-dot" style={{background:o.theft?C.red:i===o.history.length-1?C.accent:C.border}}/>
+                          <div className="tl-txt"><strong>{h.w}</strong> — {h.what} · {h.when}</div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* previous issues */}
+                    {o.prevIssues.length>0&&(
+                      <>
+                        <div style={{fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:".08em",color:C.muted,marginBottom:5}}>Previous issues — same item</div>
+                        <div style={{display:"flex",flexDirection:"column",gap:4}}>
+                          {o.prevIssues.map((pi,i)=>(
+                            <div key={i} style={{fontSize:11,color:C.mid,padding:"5px 9px",background:C.amberBg,borderRadius:7,border:`1px solid ${C.amber}33`}}>⏱ {pi}</div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── OPSBUDDY DRAWER ───────────────────────────────────────────────────────────
+function OpsBuddyDrawer({onClose}){
+  return(
+    <div className="overlay" onClick={onClose}>
+      <div className="drawer" style={{width:580}} onClick={e=>e.stopPropagation()}>
+        <div className="dr-hd">
+          <div className="dr-ht">⚙️ OpsBuddy Tasks <Tag c="b">{OPSBUDDY.reduce((s,o)=>s+o.openTasks,0)} open</Tag></div>
+          <div className="dr-close" onClick={onClose}>✕</div>
+        </div>
+        <div style={{padding:"9px 20px",borderBottom:`1px solid ${C.border}`,display:"flex",gap:6}}>
+          <Tag c="b">{OPSBUDDY.reduce((s,o)=>s+o.openTasks,0)} total tasks</Tag>
+          <Tag c="gr">{OPSBUDDY.reduce((s,o)=>s+o.pendingDeliveries.length,0)} deliveries pending</Tag>
+          <Tag c="gr">{OPSBUDDY.reduce((s,o)=>s+o.supplies.length,0)} supplies inbound</Tag>
+        </div>
+        <div className="dr-body">
+          {OPSBUDDY.map((ob,idx)=>(
+            <div key={idx} className="dr-sec">
+              <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12}}>
+                <Av k={ob.opKey} size={28}/>
+                <div style={{flex:1}}>
+                  <div style={{fontSize:13,fontWeight:800,color:C.text}}>{ob.unit}</div>
+                  <div style={{fontSize:11,color:C.muted}}>{OP[ob.opKey]?.name}</div>
+                </div>
+                <Tag c={ob.openTasks>4?"r":ob.openTasks>2?"a":"g"}>{ob.openTasks} open tasks</Tag>
+              </div>
+
+              <div style={{fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:".08em",color:C.muted,marginBottom:8}}>Pending Deliveries</div>
+              {ob.pendingDeliveries.length>0?(
+                ob.pendingDeliveries.map((d,i)=>(
+                  <div key={i} className="ob-row" style={{background:C.bg,borderRadius:8,marginBottom:5,border:`1px solid ${C.border}`}}>
+                    <span style={{fontSize:15}}>📦</span>
+                    <div style={{flex:1}}>
+                      <div style={{fontSize:12,fontWeight:700,color:C.text}}>{d.item}</div>
+                      <div style={{fontSize:10,color:C.muted}}>Qty: {d.qty}</div>
+                    </div>
+                    <Tag c="b">ETA {d.eta}</Tag>
+                  </div>
+                ))
+              ):(
+                <div style={{fontSize:11,color:C.muted,marginBottom:8}}>No pending deliveries</div>
+              )}
+
+              {ob.supplies.length>0&&(
+                <>
+                  <div style={{fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:".08em",color:C.muted,margin:"10px 0 8px"}}>Supplies Inbound</div>
+                  {ob.supplies.map((s,i)=>(
+                    <div key={i} className="ob-row" style={{background:C.bg,borderRadius:8,marginBottom:5,border:`1px solid ${C.border}`}}>
+                      <span style={{fontSize:15}}>🛠</span>
+                      <div style={{flex:1}}>
+                        <div style={{fontSize:12,fontWeight:700,color:C.text}}>{s.item}</div>
+                        <div style={{fontSize:10,color:C.muted}}>Qty: {s.qty}</div>
+                      </div>
+                      <Tag c="b">ETA {s.eta}</Tag>
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── PHOTO DRAWER ──────────────────────────────────────────────────────────────
+function PhotoDrawer({unit,onClose}){
+  if(!unit)return null;
+  return(
+    <div className="overlay" onClick={onClose}>
+      <div className="drawer" style={{width:420}} onClick={e=>e.stopPropagation()}>
+        <div className="dr-hd">
+          <div className="dr-ht">📷 {unit.name} — Last Visit</div>
+          <div className="dr-close" onClick={onClose}>✕</div>
+        </div>
+        <div className="dr-body">
+          <div className="dr-sec" style={{display:"flex",gap:10,alignItems:"center"}}>
+            <Av k={unit.opKey} size={32}/>
+            <div>
+              <div style={{fontSize:13,fontWeight:800}}>{OP[unit.opKey]?.name}</div>
+              <div style={{fontSize:11,color:C.muted}}>{unit.lv} at {unit.photo.time} · {unit.photo.ok?"All OK":"Issues found"}</div>
+            </div>
+            <Tag c={unit.photo.ok?"g":"r"}>{unit.photo.ok?"✓ Clean":"⚠ Issues"}</Tag>
+          </div>
+          <div className="dr-sec">
+            <div className="dr-stl">Photo Checklist</div>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10}}>
+              {unit.photo.items.map((p,i)=>(
+                <div key={i} style={{background:C.bg,border:`1px solid ${p.ok?C.green+"44":C.redBd}`,borderRadius:10,padding:"12px 10px",display:"flex",flexDirection:"column",alignItems:"center",gap:6,position:"relative"}}>
+                  <span style={{position:"absolute",top:5,right:6,fontSize:9,fontWeight:800,color:p.ok?C.green:C.red}}>{p.ok?"✓ OK":"⚠"}</span>
+                  <span style={{fontSize:26}}>{p.ico}</span>
+                  <span style={{fontSize:10,color:C.mid,fontWeight:600,textAlign:"center"}}>{p.l}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="dr-sec">
+            <div className="dr-stl">Operator Notes</div>
+            <div className="info-box">{unit.photo.note}</div>
+          </div>
+          <div className="dr-sec">
+            <button className="big-btn gr" style={{width:"100%"}}>📋 View Last 4 Visits in Detail</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── APP ───────────────────────────────────────────────────────────────────────
+function App(){
+  const [drawer,setDrawer]=useState(null);  // "tickets"|"sla"|"oos"|"ops"|"unit"|"photo"
+  const [selUnit,setSelUnit]=useState(null);
+  const [photoUnit,setPhotoUnit]=useState(null);
+
+  function openKPI(key){
+    if(key==="tickets")setDrawer("tickets");
+    else if(key==="sla")setDrawer("sla");
+    else if(key==="oos")setDrawer("oos");
+    else if(key==="ops")setDrawer("opsbuddy");
+    else if(key==="units")setDrawer(null);
+  }
+  function closeAll(){setDrawer(null);setSelUnit(null);setPhotoUnit(null);}
+
+  return(
+    <>
+      <style>{css}</style>
+      <div className="app">
+        <div className="sb">
+          <div className="sb-logo">T</div>
+          {[{i:"⚡",on:true},{i:"🎫",dot:true},{i:"🏢"},{i:"👥"},{i:"📷"},{i:"🛒"}].map((s,i)=>(
+            <div key={i} className={`sb-i ${s.on?"on":""}`}>{s.i}{s.dot&&<div className="sb-dot"/>}</div>
+          ))}
+          <div className="sb-gap"/><div className="sb-div"/>
+          <div className="sb-i">⚙️</div>
+        </div>
+
+        <div className="main">
+          <div className="topbar">
+            <div className="t-logo">TULU <span>Ops</span></div>
+            <div className="t-div"/>
+            <div className="t-page">Area Manager Dashboard</div>
+            <div className="t-grow"/>
+            <div className="t-search">🔍 Search units, operators…</div>
+            <div className="t-ic">🔔<div className="t-dot"/></div>
+            <div className="amp">
+              <div className="amp-av">AM</div>
+              <div><div className="amp-n">Alex Morgan</div><div className="amp-r">Area Manager · NY · {UNITS.length} units</div></div>
+              <span style={{fontSize:10,color:C.muted}}>▾</span>
+            </div>
+          </div>
+
+          <div className="body">
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+              <div>
+                <div style={{fontSize:18,fontWeight:800,color:C.text,letterSpacing:"-.02em"}}>Good morning, Alex 👋</div>
+                <div style={{fontSize:11,color:C.muted,marginTop:2}}>Tuesday, March 18 · {UNITS.length} units assigned · 3 districts</div>
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <button style={{padding:"6px 13px",border:`1px solid ${C.border}`,background:C.surface,borderRadius:8,fontSize:12,fontWeight:700,color:C.mid}}>🔄 Refresh</button>
+                <button style={{padding:"6px 13px",border:"none",background:C.accent,borderRadius:8,fontSize:12,fontWeight:700,color:"#fff"}}>+ Create Ticket</button>
+              </div>
+            </div>
+
+            <KPIStrip onOpen={openKPI}/>
+            <UnitsTable onView={u=>{setSelUnit(u);setDrawer("unit");}} onPhoto={u=>{setPhotoUnit(u);setDrawer("photo");}}/>
+          </div>
+        </div>
+
+        {drawer==="unit"    && selUnit   && <UnitDrawer   unit={selUnit}   onClose={closeAll}/>}
+        {drawer==="photo"   && photoUnit && <PhotoDrawer  unit={photoUnit} onClose={closeAll}/>}
+        {drawer==="tickets"             && <TicketsDrawer                  onClose={closeAll}/>}
+        {drawer==="sla"                 && <SLADrawer                      onClose={closeAll}/>}
+        {drawer==="oos"                 && <OOSDrawer                      onClose={closeAll}/>}
+        {drawer==="opsbuddy"            && <OpsBuddyDrawer                 onClose={closeAll}/>}
+      </div>
+    </>
+  );
+}
+
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
